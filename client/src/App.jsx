@@ -3,7 +3,21 @@ import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
 import './App.css'
+// import { set } from 'mongoose'
 
+function SubmitGame(inputName, setName, onClickSubmit) {
+  return(
+  <>
+   
+     <input type='text' defaultValue={inputName} onChange={(e) => setName(e.target.value)}/>
+     <button onClick={onClickSubmit}>Add Game</button>
+
+    
+    
+  </>
+
+  )
+}
 function Title(){
 
 
@@ -119,15 +133,22 @@ function GameInfo({title, ingredients, instructions}) {
 function App() {
   // PUT YOUR MAIN DATA HERE
   const [gameData, setGameData] = useState(getGameData({gameIndex: 0}))
+  const [inputName, setInputName] = useState("Name")
 
+  function onClickSubmit(){
+    console.log(inputName)
+
+  }
   return (
     <>
-      <Title />
+      <SubmitGame inputName={inputName} setName={(val) => setInputName(val)} onClickSubmit={() => onClickSubmit()}/>
+      {/* <Title /
       <div className='main'> 
         <GameBox setGameData={setGameData} />
         <GameInfo {...gameData} />
         
-      </div>
+      </div> */}
+      
     </>
   )
 }
