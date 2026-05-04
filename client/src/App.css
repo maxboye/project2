@@ -1,4 +1,4 @@
-/* #root {
+ #root {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -163,4 +163,4 @@ button:focus {
 button:hover {
   background-color: pink;
 
-} */
+} 

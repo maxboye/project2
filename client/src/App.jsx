@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import {useEffect, useState} from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
 import './App.css'
-// import { set } from 'mongoose'
+import axios from 'axios'
 
-function SubmitGame(inputName, setName, onClickSubmit) {
+
+function SubmitGame({inputName, setName, onClickSubmit}) {
   return(
   <>
    
@@ -32,13 +33,13 @@ function GameBox({setGameData, titles}){
 
   
   const [games, setGames] = useState([
-    {image: getGameData({gameIndex: 0}).image, title: getGameData({gameIndex: 0}).title, isFavorited: false, gameIndex: 0},
-    {image: getGameData({gameIndex: 1}).image, title: getGameData({gameIndex: 1}).title, isFavorited: false, gameIndex: 1},
-    {image: getGameData({gameIndex: 2}).image, title: getGameData({gameIndex: 2}).title, isFavorited: false, gameIndex: 2},
-    {image: getGameData({gameIndex: 3}).image, title: getGameData({gameIndex: 3}).title, isFavorited: false, gameIndex: 3},
-    {image: getGameData({gameIndex: 4}).image, title: getGameData({gameIndex: 4}).title, isFavorited: false, gameIndex: 4},
-    {image: getGameData({gameIndex: 5}).image, title: getGameData({gameIndex: 5}).title, isFavorited: false, gameIndex: 5},
-    {image: getGameData({gameIndex: 6}).image, title: getGameData({gameIndex: 6}).title, isFavorited: false, gameIndex: 6}
+    {title: getGameData({gameIndex: 0}).title, isFavorited: false, gameIndex: 0},
+    {title: getGameData({gameIndex: 1}).title, isFavorited: false, gameIndex: 1},
+    {title: getGameData({gameIndex: 2}).title, isFavorited: false, gameIndex: 2},
+    {title: getGameData({gameIndex: 3}).title, isFavorited: false, gameIndex: 3},
+    {title: getGameData({gameIndex: 4}).title, isFavorited: false, gameIndex: 4},
+    {title: getGameData({gameIndex: 5}).title, isFavorited: false, gameIndex: 5},
+    {title: getGameData({gameIndex: 6}).title, isFavorited: false, gameIndex: 6}
   ])
   const [favorites, setFavorites] = useState([]);
   const [notFavorites, setNotFavorites] = useState(games);
@@ -134,21 +135,66 @@ function App() {
   // PUT YOUR MAIN DATA HERE
   const [gameData, setGameData] = useState(getGameData({gameIndex: 0}))
   const [inputName, setInputName] = useState("Name")
+  const [greeting, setGreeting] = useState("Loading...")
+  useEffect(() => {
+    axios.get('http://localhost:5000/api/hello')
+      .then(res => setGreeting(res.data.message))
+      .catch(err => {
+        console.error("Error fetching data:", err);
+        setGreeting("Server is not responding 😢");
+      })
+  }, [])
 
-  function onClickSubmit(){
-    console.log(inputName)
+  const [tasks, setTasks] = useState([]);
 
-  }
+  useEffect(() => {
+    const fetchTasks = async () => {
+      // Axios handles the promise and the JSON conversion automatically
+      const response = await axios.get('http://localhost:5000/api/tasks');
+      setTasks(response.data); 
+    };
+    fetchTasks();
+    console.log(tasks);
+  }, []);
+
+
+
+  const onClickSubmit = async () => {
+    // This is how you send the variable to the backend
+    try {
+      const response = await fetch('http://localhost:5000/api/games', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: inputName }), // Send the variable as JSON
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Success! Game saved:", data);
+        setInputName(""); // Clear the input
+      }
+    } catch (error) {
+      console.error("Error sending data:", error);
+    }
+  };
+  
   return (
     <>
-      <SubmitGame inputName={inputName} setName={(val) => setInputName(val)} onClickSubmit={() => onClickSubmit()}/>
-      {/* <Title /
+      
+      <Title />
       <div className='main'> 
         <GameBox setGameData={setGameData} />
         <GameInfo {...gameData} />
         
-      </div> */}
-      
+      </div>
+      <SubmitGame inputName={inputName} setName={(val) => setInputName(val)} onClickSubmit={() => onClickSubmit()}/>
+      <div style={{ textAlign: 'center', marginTop: '50px' }}>
+       <h1>MERN Stack Test</h1>
+       <p>Message from Backend: <strong>{greeting}</strong></p>
+      </div>
+
     </>
   )
 }
@@ -167,4 +213,9 @@ function getGameData({gameIndex}) {
 
 
 
+
 export default App
+
+
+
+
