@@ -13,7 +13,7 @@ const gameSchema = new Schema({
 
 	genre: {
     	type: String,
-    	enum: ["strategy", "party", "skill", "war", ""],
+    	enum: ["strategy", "party", "skill", "war"],
 
 	},
 	//here I am setting min/max for the number
