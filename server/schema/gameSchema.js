@@ -5,7 +5,7 @@ const Schema = mongoose.Schema;
 // create a schema
 const gameSchema = new Schema({
 	// You can add specifics to each one too that help with validation, like making something required, or unique
-	name: {
+	title: {
     	type: String,
     	required: true,
     	unique: true

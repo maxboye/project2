@@ -22,15 +22,27 @@ const Game = mongoose.models.Game || mongoose.model('Game', gameSchema);
 
 // Routes
 app.get('/api/hello', (req, res) => {
+
+
+
+
   res.json({ message: "Hello from the MERN Server!" });
+
+
+
 });
 
 // READ: Get all games (Changed from 'tasks' to 'games' for consistency)
 app.get('/api/games', async (req, res) => {
   try {
+    
     const games = await Game.find(); 
+    console.log(games)
     res.status(200).json(games);
+
+
   } catch (err) {
+    console.log(err)
     res.status(500).json({ error: err.message });
   }
 });
@@ -38,12 +50,11 @@ app.get('/api/games', async (req, res) => {
 // CREATE: Post a new game
 app.post('/api/games', async (req, res) => {
   try {
-    // 4. FIX: Use req.body directly or destructure it
-    const newGame = new Game({ title: req.body.title });
+    const newGame = new Game(req.body);
     await newGame.save();
     res.status(201).json(newGame);
   } catch (err) {
-    res.status(500).json({ error: "Failed to save game" });
+    res.status(500).json({ error: err.message });
   }
 });
 

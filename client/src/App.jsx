@@ -16,6 +16,7 @@ function SubmitGame({ formData, setFormData, onSubmit }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
+    console.log(formData)
   };
 
   return (
@@ -120,9 +121,16 @@ function App() {
 
   // Fetch Greeting
   useEffect(() => {
-    axios.get('http://localhost:5000/api/hello')
-      .then(res => setGreeting(res.data.message))
-      .catch(() => setGreeting("Server is not responding 😢"));
+    axios.get('http://localhost:5000/api/games')
+      .then(res => {
+        console.log(res.body)
+
+
+
+      })
+      .catch((err) => {
+        console.log(err)
+      });
   }, []);
 
   const handleAddGame = async (e) => {
@@ -133,7 +141,7 @@ function App() {
       alert("Game added successfully!");
       setFormData({ title: '', genre: '', minPlayers: 1, maxPlayers: 1 }); // Reset
     } catch (error) {
-      console.error("Error sending data:", error);
+      console.error("Error sending data:", error.response.data);
     }
   };
 
@@ -166,7 +174,6 @@ function getGameData({ gameIndex }) {
   const data = [
     { title: 'Chess', ingredients: ['Board', 'Pieces'], instructions: ['Set up board', 'Move pawns'] },
     { title: 'Catan', ingredients: ['Hexes', 'Dice', 'Cards'], instructions: ['Place settlements', 'Trade sheep'] },
-    // ... add more as needed
   ];
   return data[gameIndex] || { title: 'Unknown', ingredients: [], instructions: [] };
 }
