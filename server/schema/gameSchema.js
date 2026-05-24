@@ -25,12 +25,12 @@ const gameSchema = new Schema({
   	type: Number,
   	min: 1,
 	},
+	playtime: {
+	type: Number,
+	min: 1,
+	}
 });
 
-// Turn the schema you created into a "Model".
-// mongoose.model("ModelNameSingular", modelSchema);
-// "ModelNameSingular" will automatically be pluralized for you,
-//and that pluralized version of the model name will also
-//become the name of the MongoDB collection.
+
 
 module.exports = mongoose.model("Game", gameSchema);

@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 
+
+
 // 1. FIX: Use require instead of import (unless using "type": "module" in package.json)
 const gameSchema = require('./schema/gameSchema'); 
 
@@ -12,27 +14,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Models
-// 2. FIX: Consolidate Game model declaration. 
-// Check if the model exists already to prevent "OverwriteModelError"
+
 const Game = mongoose.models.Game || mongoose.model('Game', gameSchema);
 
-// 3. FIX: You need to define or import Task if you plan to use it
-// const Task = require('./models/Task'); 
 
-// Routes
 app.get('/api/hello', (req, res) => {
 
-
-
-
   res.json({ message: "Hello from the MERN Server!" });
-
-
-
 });
 
-// READ: Get all games (Changed from 'tasks' to 'games' for consistency)
+
 app.get('/api/games', async (req, res) => {
   try {
     
@@ -47,7 +38,7 @@ app.get('/api/games', async (req, res) => {
   }
 });
 
-// CREATE: Post a new game
+
 app.post('/api/games', async (req, res) => {
   try {
     const newGame = new Game(req.body);

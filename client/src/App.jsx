@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
 
-// --- COMPONENTS ---
 
 function Title() {
   return (
@@ -47,6 +46,11 @@ function SubmitGame({ formData, setFormData, onSubmit }) {
         <input type="number" name='maxPlayers' min={1} onChange={handleChange} />
       </label>
 
+      <label>
+        Min Playtime:
+        <input type="number" name='playtime' min={1} onChange={handleChange} />
+      </label>
+
       <button onClick={onSubmit}>Add Game</button>
     </div>
   );
@@ -66,14 +70,27 @@ function GameBoxImage({ index, title, onClick, isFavorited, handleFavoriteClick 
   );
 }
 
-function GameBox({ setGameData }) {
-  const initialGames = Array.from({ length: 7 }, (_, i) => ({
-    ...getGameData({ gameIndex: i }),
-    isFavorited: false,
-    gameIndex: i
-  }));
+function GameBox({dbGames, setGameData, onToggleFavorite}) {
 
-  const [games, setGames] = useState(initialGames);
+  const [games, setGames] = useState([]);
+
+  const favorites = dbGames.filter(g => g.isFavorited);
+  const others = dbGames.filter(g => !g.isFavorited);
+  const warGames = others.filter(g => g.genre === "war");
+  const partyGames =  others.filter(g => g.genre === "party");
+  const strategyGames = others.filter(g => g.genre === "strategy");
+  const skillGames =  others.filter(g => g.genre === "skill");
+
+  useEffect(() => {
+
+    const initializedGames = dbGames.map((game, index) => ({
+      ...game,
+      isFavorited: false,
+      gameIndex: index 
+    }));
+    
+    setGames(initializedGames);
+  }, [dbGames]); 
 
   const handleFavoritedChange = (e, index) => {
     e.stopPropagation();
@@ -83,31 +100,82 @@ function GameBox({ setGameData }) {
     setGames(nextGames);
   };
 
-  const favorites = games.filter(g => g.isFavorited);
-  const others = games.filter(g => !g.isFavorited);
-
-  return (
+ 
+return (
     <div className='gameBox'>
       <h2>Favorites</h2>
       {favorites.map(game => (
-        <GameBoxImage key={game.gameIndex} {...game} handleFavoriteClick={handleFavoritedChange} onClick={() => setGameData(game)} />
+        <GameBoxImage 
+          key={game._id} 
+          {...game} 
+          handleFavoriteClick={(e) => {
+            e.stopPropagation(); // Stop from selecting the game when clicking the heart
+            onToggleFavorite(game._id);
+          }} 
+          onClick={() => setGameData(game)} 
+        />
       ))}
-      <h2>Other Games</h2>
-      {others.map(game => (
-        <GameBoxImage key={game.gameIndex} {...game} handleFavoriteClick={handleFavoritedChange} onClick={() => setGameData(game)} />
+      
+      <h2>War Games</h2>
+      {warGames.map(game => (
+        <GameBoxImage 
+          key={game._id} 
+          {...game} 
+          handleFavoriteClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(game._id);
+          }} 
+          onClick={() => setGameData(game)} 
+        />
+      ))}
+      <h2>Party Games</h2>
+      {partyGames.map(game => (
+        <GameBoxImage 
+          key={game._id} 
+          {...game} 
+          handleFavoriteClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(game._id);
+          }} 
+          onClick={() => setGameData(game)} 
+        />
+      ))}
+      <h2>Strategy Games</h2>
+      {strategyGames.map(game => (
+        <GameBoxImage 
+          key={game._id} 
+          {...game} 
+          handleFavoriteClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(game._id);
+          }} 
+          onClick={() => setGameData(game)} 
+        />
+      ))}
+      <h2>Skill Games</h2>
+      {skillGames.map(game => (
+        <GameBoxImage 
+          key={game._id} 
+          {...game} 
+          handleFavoriteClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(game._id);
+          }} 
+          onClick={() => setGameData(game)} 
+        />
       ))}
     </div>
   );
 }
 
-function GameInfo({ title, ingredients, instructions }) {
+function GameInfo({ title, genre, minPlayers, maxPlayers, playtime}) {
   return (
     <div className='gameInfo'>
       <h2>{title}</h2>
-      <h4>Ingredients/Materials:</h4>
-      <ul>{ingredients.map((item, i) => <li key={i}>{item}</li>)}</ul>
-      <h4>Instructions:</h4>
-      <ol>{instructions.map((step, i) => <li key={i}>{step}</li>)}</ol>
+      <h4 style={{textTransform: 'capitalize'}}>Genre: {genre} </h4>
+      <h4>Min Players: {minPlayers}</h4>
+      <h4>Min Players: {maxPlayers}</h4>
+      <h4>Min Playtime: {playtime || 'UNDEFINED'}mins</h4>
     </div>
   );
 }
@@ -115,33 +183,54 @@ function GameInfo({ title, ingredients, instructions }) {
 // --- MAIN APP ---
 
 function App() {
-  const [gameData, setGameData] = useState(getGameData({ gameIndex: 0 }));
+  
+  const [mongoGames, setMongoGames] = useState([]);
+
+  const [activeGame, setActiveGame] = useState(null);
   const [greeting, setGreeting] = useState("Loading...");
   const [formData, setFormData] = useState({ title: '', genre: '', minPlayers: 1, maxPlayers: 1 });
 
-  // Fetch Greeting
+
   useEffect(() => {
     axios.get('http://localhost:5000/api/games')
       .then(res => {
-        console.log(res.body)
+        const backendGames = res.data;
+        setMongoGames(backendGames);
+        console.log (res.data);
 
-
-
+        if (backendGames.length > 0) {
+          setActiveGame(backendGames[0]);
+        }
+        console.log(activeGame);
+        setGreeting("Connected to Database!");
       })
       .catch((err) => {
-        console.log(err)
+        console.error("Error fetching from MongoDB:", err);
+        setGreeting("Database collection empty or disconnected 😢");
       });
   }, []);
 
   const handleAddGame = async (e) => {
-    // Note: I added 'e' and handled the click properly
     try {
       const response = await axios.post('http://localhost:5000/api/games', formData);
       console.log("Success!", response.data);
       alert("Game added successfully!");
-      setFormData({ title: '', genre: '', minPlayers: 1, maxPlayers: 1 }); // Reset
+
+      setFormData({ title: '', genre: '', minPlayers: 1, maxPlayers: 1 }); 
     } catch (error) {
-      console.error("Error sending data:", error.response.data);
+      console.error("Error sending data:", error.response?.data || error.message);
+    }
+  };
+
+  const toggleFavorite = (id) => {
+    const updatedGames = mongoGames.map(game => 
+      game._id === id ? { ...game, isFavorited: !game.isFavorited } : game
+    );
+    setMongoGames(updatedGames);
+
+    
+    if (activeGame && activeGame._id === id) {
+      setActiveGame({ ...activeGame, isFavorited: !activeGame.isFavorited });
     }
   };
 
@@ -149,8 +238,14 @@ function App() {
     <div className="App">
       <Title />
       <div className='main'>
-        <GameBox setGameData={setGameData} />
-        <GameInfo {...gameData} />
+        <GameBox dbGames={mongoGames} setGameData={setActiveGame} onToggleFavorite={toggleFavorite} />
+        <GameInfo 
+            title={activeGame?.title} 
+            genre={activeGame?.genre} 
+            minPlayers={activeGame?.minPlayers} 
+            maxPlayers={activeGame?.maxPlayers} 
+            playtime={activeGame?.playtime} 
+          />
       </div>
       
       <hr />
@@ -168,14 +263,5 @@ function App() {
   );
 }
 
-// --- HELPERS ---
-
-function getGameData({ gameIndex }) {
-  const data = [
-    { title: 'Chess', ingredients: ['Board', 'Pieces'], instructions: ['Set up board', 'Move pawns'] },
-    { title: 'Catan', ingredients: ['Hexes', 'Dice', 'Cards'], instructions: ['Place settlements', 'Trade sheep'] },
-  ];
-  return data[gameIndex] || { title: 'Unknown', ingredients: [], instructions: [] };
-}
 
 export default App;
