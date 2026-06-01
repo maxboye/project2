@@ -41,6 +41,16 @@ app.get('/api/games', async (req, res) => {
 
 app.post('/api/games', async (req, res) => {
   try {
+    const {title} = req.body
+
+    const existingGame = await Game.findOne({ 
+      title: { $regex: new RegExp(`^${title}$`, 'i') } 
+    });
+
+    if (existingGame) {
+      return res.status(400).json({ error: "A game with this title already exists!" });
+    }
+    
     const newGame = new Game(req.body);
     await newGame.save();
     res.status(201).json(newGame);
@@ -48,6 +58,49 @@ app.post('/api/games', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+app.put('/api/games', async (req, res) => {
+  try {
+    const updatedGame = await Game.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      {
+        new: true,
+        overwrite: true,
+        runValidators: true
+
+    })
+
+    if (!updatedGame) {
+      return res.status(404).json({ error: "Game not found" });
+    }
+    
+    res.status(200).json(updatedGame);
+  } catch(err) {
+    res.status(500).json({error: err.message})
+  }
+
+ 
+})
+
+app.patch('/api/games/:id', async (req, res) => {
+  try {
+      console.log('caught');
+      const updatedGame = await Game.findByIdAndUpdate(
+      
+      req.params.id,
+      req.body,
+      {
+        new: true,
+    })
+  
+    res.status(200).json(updatedGame);
+  } catch(err) {
+    res.status(500).json({error: err.message})
+  }
+
+
+})
 
 // Database Connection
 const PORT = process.env.PORT || 5000;

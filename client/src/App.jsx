@@ -36,20 +36,20 @@ function SubmitGame({ formData, setFormData, onSubmit }) {
         ))}
       </p>
 
-      <label>
+      <p>
         Min Players:
         <input type="number" name='minPlayers' min={1} onChange={handleChange} />
-      </label>
+      </p>
       
-      <label>
+      <p>
         Max Players:
         <input type="number" name='maxPlayers' min={1} onChange={handleChange} />
-      </label>
+      </p>
 
-      <label>
+      <p>
         Min Playtime:
         <input type="number" name='playtime' min={1} onChange={handleChange} />
-      </label>
+      </p>
 
       <button onClick={onSubmit}>Add Game</button>
     </div>
@@ -85,20 +85,11 @@ function GameBox({dbGames, setGameData, onToggleFavorite}) {
 
     const initializedGames = dbGames.map((game, index) => ({
       ...game,
-      isFavorited: false,
       gameIndex: index 
     }));
     
     setGames(initializedGames);
   }, [dbGames]); 
-
-  const handleFavoritedChange = (e, index) => {
-    e.stopPropagation();
-    const nextGames = games.map((game, i) => 
-      i === index ? { ...game, isFavorited: !game.isFavorited } : game
-    );
-    setGames(nextGames);
-  };
 
  
 return (
@@ -110,7 +101,7 @@ return (
           {...game} 
           handleFavoriteClick={(e) => {
             e.stopPropagation(); // Stop from selecting the game when clicking the heart
-            onToggleFavorite(game._id);
+            onToggleFavorite(game._id, game.isFavorited);
           }} 
           onClick={() => setGameData(game)} 
         />
@@ -123,7 +114,7 @@ return (
           {...game} 
           handleFavoriteClick={(e) => {
             e.stopPropagation();
-            onToggleFavorite(game._id);
+            onToggleFavorite(game._id,game.isFavorited);
           }} 
           onClick={() => setGameData(game)} 
         />
@@ -135,7 +126,7 @@ return (
           {...game} 
           handleFavoriteClick={(e) => {
             e.stopPropagation();
-            onToggleFavorite(game._id);
+            onToggleFavorite(game._id, game.isFavorited);
           }} 
           onClick={() => setGameData(game)} 
         />
@@ -147,7 +138,7 @@ return (
           {...game} 
           handleFavoriteClick={(e) => {
             e.stopPropagation();
-            onToggleFavorite(game._id);
+            onToggleFavorite(game._id, game.isFavorited);
           }} 
           onClick={() => setGameData(game)} 
         />
@@ -159,7 +150,7 @@ return (
           {...game} 
           handleFavoriteClick={(e) => {
             e.stopPropagation();
-            onToggleFavorite(game._id);
+            onToggleFavorite(game._id, game.isFavorited);
           }} 
           onClick={() => setGameData(game)} 
         />
@@ -210,7 +201,7 @@ function App() {
       });
   }, []);
 
-  const handleAddGame = async (e) => {
+  const handleAddGame = async (e, title) => {
     try {
       const response = await axios.post('http://localhost:5000/api/games', formData);
       console.log("Success!", response.data);
@@ -222,12 +213,28 @@ function App() {
     }
   };
 
-  const toggleFavorite = (id) => {
+  const toggleFavorite = async(id, currentFavoriteStatus) => {
+    console.log("Debugging click values -> ID:", id, "Status:", currentFavoriteStatus);
     const updatedGames = mongoGames.map(game => 
-      game._id === id ? { ...game, isFavorited: !game.isFavorited } : game
+      game._id === id ? { ...game, isFavorited: !game.isFavorited, } : game
     );
     setMongoGames(updatedGames);
+      try {
+        const response = await axios.patch(`http://localhost:5000/api/games/${id}`, {
+          isFavorited: !currentFavoriteStatus 
+        });
 
+        console.log("Patched successfully:", response.data);
+        
+        setMongoGames(prevGames => 
+          prevGames.map(game => game._id === id ? response.data : game)
+        );
+
+  
+      } catch (error) {
+        console.error("PATCH request failed:", error);
+      }
+    
     
     if (activeGame && activeGame._id === id) {
       setActiveGame({ ...activeGame, isFavorited: !activeGame.isFavorited });
@@ -255,13 +262,18 @@ function App() {
         setFormData={setFormData} 
         onSubmit={handleAddGame} 
       />
-
-      <footer style={{ textAlign: 'center', marginTop: '50px' }}>
-        <p>Backend Status: <strong>{greeting}</strong></p>
-      </footer>
     </div>
   );
 }
+
+const handleUpdateGame = async (gameId, updatedFields) => {
+  try {
+    const response = await axios.patch(`http://localhost:5000/api/games/${gameId}`, updatedFields);
+    console.log("Game updated in Mongo:", response.data);
+  } catch (error) {
+    console.error("Error updating game:", error);
+  }
+};
 
 
 export default App;

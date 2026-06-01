@@ -14,6 +14,7 @@ const gameSchema = new Schema({
 	genre: {
     	type: String,
     	enum: ["strategy", "party", "skill", "war"],
+		default: "strategy"
 
 	},
 	//here I am setting min/max for the number
@@ -28,6 +29,16 @@ const gameSchema = new Schema({
 	playtime: {
 	type: Number,
 	min: 1,
+	},
+
+	isFavorited: {
+	type: Boolean,
+	default: false,
+	},
+
+	description: {
+	type: String,
+	required: true
 	}
 });
 
