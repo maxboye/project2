@@ -48,9 +48,17 @@ app.post('/api/games', async (req, res) => {
     });
 
     if (existingGame) {
-      return res.status(400).json({ error: "A game with this title already exists!" });
+      console.log(`Game "${title}" exists. Forwarding to update...`);
+      
+      const updatedGame = await Game.findByIdAndUpdate(
+        existingGame._id, 
+        req.body,        
+        { 
+          new: true,          
+          runValidators: true 
+        }
+      );
     }
-    
     const newGame = new Game(req.body);
     await newGame.save();
     res.status(201).json(newGame);
@@ -85,7 +93,7 @@ app.put('/api/games', async (req, res) => {
 
 app.patch('/api/games/:id', async (req, res) => {
   try {
-      console.log('caught');
+
       const updatedGame = await Game.findByIdAndUpdate(
       
       req.params.id,
@@ -99,6 +107,23 @@ app.patch('/api/games/:id', async (req, res) => {
     res.status(500).json({error: err.message})
   }
 
+
+})
+
+app.delete('/api/games/:id', async (req, res) => {
+  try {
+
+    const deletedGame = await Game.findByIdAndDelete(req.params.id);
+    
+    if (!deletedGame) {
+      return res.status(404).json({ error: "Game not found" });
+    }
+    
+    res.status(200).json({ message: "Game successfully deleted", deletedGame });
+
+  } catch (err) {
+    res.status(500).json({error: err.message})
+  }
 
 })
 

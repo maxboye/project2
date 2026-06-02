@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { act, useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
 
@@ -50,13 +50,17 @@ function SubmitGame({ formData, setFormData, onSubmit }) {
         Min Playtime:
         <input type="number" name='playtime' min={1} onChange={handleChange} />
       </p>
+      <p>
+        Description
+        <input type="string" name="description" onChange={handleChange} />
+      </p>
 
       <button onClick={onSubmit}>Add Game</button>
     </div>
   );
 }
 
-function GameBoxImage({ index, title, onClick, isFavorited, handleFavoriteClick }) {
+function GameBoxImage({ index, title, onClick, isFavorited, handleFavoriteClick}) {
   return (
     <div className='gameBoxImage' onClick={onClick}>
       <div className='gameBoxImageText'>
@@ -139,7 +143,7 @@ return (
           handleFavoriteClick={(e) => {
             e.stopPropagation();
             onToggleFavorite(game._id, game.isFavorited);
-          }} 
+          }}
           onClick={() => setGameData(game)} 
         />
       ))}
@@ -159,7 +163,9 @@ return (
   );
 }
 
-function GameInfo({ title, genre, minPlayers, maxPlayers, playtime}) {
+function GameInfo({ title, genre, minPlayers, maxPlayers, playtime, onDelete, activeGame, description}) {
+
+  if (activeGame) {
   return (
     <div className='gameInfo'>
       <h2>{title}</h2>
@@ -167,8 +173,21 @@ function GameInfo({ title, genre, minPlayers, maxPlayers, playtime}) {
       <h4>Min Players: {minPlayers}</h4>
       <h4>Min Players: {maxPlayers}</h4>
       <h4>Min Playtime: {playtime || 'UNDEFINED'}mins</h4>
+      <h4>Description: {description}</h4>
+
+       <button onClick={onDelete}>
+        Delete Game
+      </button>
     </div>
   );
+} else {
+  return (
+    <div className='gameInfo'>
+      <h2>No Game Selected</h2>
+    </div>
+  );
+}
+
 }
 
 // --- MAIN APP ---
@@ -178,8 +197,7 @@ function App() {
   const [mongoGames, setMongoGames] = useState([]);
 
   const [activeGame, setActiveGame] = useState(null);
-  const [greeting, setGreeting] = useState("Loading...");
-  const [formData, setFormData] = useState({ title: '', genre: '', minPlayers: 1, maxPlayers: 1 });
+  const [formData, setFormData] = useState({ title: '', genre: '', minPlayers: 1, maxPlayers: 1, playtime: 0, description: ""});
 
 
   useEffect(() => {
@@ -192,12 +210,10 @@ function App() {
         if (backendGames.length > 0) {
           setActiveGame(backendGames[0]);
         }
-        console.log(activeGame);
-        setGreeting("Connected to Database!");
+  
       })
       .catch((err) => {
         console.error("Error fetching from MongoDB:", err);
-        setGreeting("Database collection empty or disconnected 😢");
       });
   }, []);
 
@@ -213,8 +229,21 @@ function App() {
     }
   };
 
+  const handleDeleteClick = async(id) => {
+    console.log("Debugging click values -> ID:", id);
+    try {
+      await axios.delete(`http://localhost:5000/api/games/${id}`)
+      setMongoGames(prevGames => prevGames.filter(game => game._id !== id));
+      setActiveGame(null)
+    } catch (error) {
+      console.error("Failed to delete the game from the database:", error);
+      alert("Could not delete the game. Please try again.");
+
+    }
+  }
+
   const toggleFavorite = async(id, currentFavoriteStatus) => {
-    console.log("Debugging click values -> ID:", id, "Status:", currentFavoriteStatus);
+
     const updatedGames = mongoGames.map(game => 
       game._id === id ? { ...game, isFavorited: !game.isFavorited, } : game
     );
@@ -252,16 +281,21 @@ function App() {
             minPlayers={activeGame?.minPlayers} 
             maxPlayers={activeGame?.maxPlayers} 
             playtime={activeGame?.playtime} 
+            onDelete={() => handleDeleteClick(activeGame?._id)}
+            activeGame={activeGame}
+            description={activeGame?.description}
           />
-      </div>
-      
-      <hr />
-      
-      <SubmitGame 
+
+          <SubmitGame 
         formData={formData} 
         setFormData={setFormData} 
         onSubmit={handleAddGame} 
       />
+      </div>
+      
+    
+      
+  
     </div>
   );
 }
